@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="《微光归途》游戏内容偏好问卷">
+  <title>你希望游戏有什么内容？</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, "Microsoft YaHei", sans-serif;
+      color: #182535;
+      background: #f3f6fa;
+      accent-color: #1369c0;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; padding: clamp(18px, 5vw, 54px) 16px; }
+    main {
+      max-width: 640px;
+      margin-inline: auto;
+      padding: clamp(20px, 5vw, 34px);
+      background: #fff;
+      border: 1px solid #d8e0e8;
+      border-radius: 16px;
+    }
+    h1 { margin: 0 0 22px; font-size: clamp(1.45rem, 5vw, 1.95rem); line-height: 1.3; }
+    fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 47px;
+      padding: 9px 12px;
+      margin-block: 0 6px;
+      border: 1px solid #d8e0e8;
+      border-radius: 8px;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+    .option:hover { background: #f5f8fc; }
+    .option:has(input:checked) { border-color: #5897d5; background: #edf5ff; }
+    input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: 0 0 18px; }
+    .other-answer { display: block; margin: 1px 0 8px; }
+    .other-answer input {
+      display: block;
+      width: 100%;
+      padding: 9px 10px;
+      margin-top: 4px;
+      font: inherit;
+      border: 1px solid #8798ab;
+      border-radius: 6px;
+    }
+    :focus-visible { outline: 3px solid #3e91df; outline-offset: 2px; }
+    button {
+      width: 100%;
+      min-height: 46px;
+      margin-top: 14px;
+      border: 0;
+      border-radius: 8px;
+      color: white;
+      background: #1365b5;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button:hover { background: #0f5296; }
+    .error { margin: 10px 0 0; color: #a01624; }
+    .error:empty { display: none; }
+    #success { margin: 0; color: #1e5436; line-height: 1.6; }
+    #download { margin-top: 12px; color: #125a9e; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>你希望游戏有什么内容？</h1>
+    <form id="survey">
+      <fieldset aria-label="可多选的游戏内容" aria-describedby="error">
+        <label class="option"><input type="checkbox" name="content" value="搭建路线与尝试不同解法">搭建路线与尝试不同解法</label>
+        <label class="option"><input type="checkbox" name="content" value="机关互动与物理变化">机关互动与物理变化</label>
+        <label class="option"><input type="checkbox" name="content" value="不同难度的关卡">不同难度的关卡</label>
+        <label class="option"><input type="checkbox" name="content" value="故事情节与角色">故事情节与角色</label>
+        <label class="option"><input type="checkbox" name="content" value="探索场景与发现隐藏内容">探索场景与发现隐藏内容</label>
+        <label class="option"><input type="checkbox" name="content" value="自定义关卡">自定义关卡</label>
+        <label class="option"><input id="other" type="checkbox" name="content" value="其他" aria-controls="other-label">其他（请注明）</label>
+        <label class="other-answer" id="other-label" hidden>请注明其他内容<input id="other-text" type="text" maxlength="200" disabled></label>
+        <label class="option"><input id="no-preference" type="checkbox" name="content" value="暂无偏好">暂无偏好（单独选择）</label>
+      </fieldset>
+      <p class="error" id="error" role="alert"></p>
+      <button type="submit">提交</button>
+    </form>
+    <p id="success" tabindex="-1" role="status" hidden></p>
+    <a id="download" download="微光归途_问卷答卷.json" hidden>下载答卷</a>
+    <noscript>请启用 JavaScript 后填写并提交。</noscript>
+  </main>
+  <script>
+    const form = document.querySelector('#survey');
+    const options = Array.from(form.querySelectorAll('[name="content"]'));
+    const noPreference = document.querySelector('#no-preference');
+    const other = document.querySelector('#other');
+    const otherLabel = document.querySelector('#other-label');
+    const otherText = document.querySelector('#other-text');
+    const error = document.querySelector('#error');
+    const success = document.querySelector('#success');
+    const download = document.querySelector('#download');
+
+    function updateOther() {
+      otherLabel.hidden = !other.checked;
+      otherText.disabled = !other.checked;
+    }
+
+    function showError(message, target) {
+      error.textContent = message;
+      target.focus();
+    }
+
+    form.addEventListener('change', event => {
+      const input = event.target;
+      if (input === noPreference && input.checked) {
+        for (const option of options) {
+          if (option !== noPreference) option.checked = false;
+        }
+      } else if (options.includes(input) && input.checked) {
+        noPreference.checked = false;
+      }
+      updateOther();
+      error.textContent = '';
+    });
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (form.hidden) return;
+      const selected = options.filter(option => option.checked);
+      if (selected.length === 0) {
+        showError('请至少选择一项。', options[0]);
+        return;
+      }
+      const detail = other.checked ? otherText.value.trim() : '';
+      if (other.checked && !detail) {
+        showError('请注明其他内容。', otherText);
+        return;
+      }
+
+      const submittedAt = new Date().toISOString();
+      const response = {
+        question: document.querySelector('h1').textContent,
+        selected: selected.map(option => option.value),
+        other: detail || null,
+        submittedAt,
+      };
+      const answer = JSON.stringify(response, null, 2);
+      const suffix = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+      try {
+        localStorage.setItem(`lumen-path-survey:response:${submittedAt}:${suffix}`, answer);
+        success.textContent = '提交成功。答卷已保存在此浏览器。';
+      } catch {
+        success.textContent = '当前浏览器无法保存答卷，请下载留存。';
+      }
+      download.href = URL.createObjectURL(new Blob([answer], { type: 'application/json' }));
+      download.hidden = false;
+      form.hidden = true;
+      success.hidden = false;
+      success.focus();
+    });
+
+    updateOther();
+  </script>
+</body>
+</html>
